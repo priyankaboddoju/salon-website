@@ -328,7 +328,7 @@
       <h3 id="bookTitle">Book Your Cut</h3>
       <p class="modal__sub">Request an appointment — I’ll text to confirm the exact time.</p>
 
-      <form class="form" action="#" method="post">
+      <form id="bookingForm" class="form" action="#" method="post">
         <div class="form__row">
           <label class="form__field">
             <span>Service</span>
@@ -424,7 +424,22 @@
           <a href="#" class="btn btn-outline">Cancel</a>
         </div>
 
-        <p class="tiny">You’ll receive a text to confirm your appointment time.</p>
+        <!-- Honeypot (hidden anti-spam) -->
+  <label class="hp" style="display:none;">
+    Leave this empty
+    <input type="text" name="company" tabindex="-1" autocomplete="off">
+  </label>
+
+  <!-- keep your existing actions + tiny note exactly as they are -->
+  <div class="form__actions">
+    <button type="submit" class="btn btn-primary">Send Request</button>
+    <a href="#" class="btn btn-outline">Cancel</a>
+  </div>
+
+  <p class="tiny">You’ll receive a text to confirm your appointment time.</p>
+
+  <!-- Status line (new) -->
+  <p id="formStatus" class="tiny" role="status" aria-live="polite"></p>
       </form>
     </div>
   </div>
@@ -453,6 +468,67 @@
 
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
+
+
+// === SET THIS TO YOUR GOOGLE APPS SCRIPT WEB APP URL ===
+// Example format: https://script.google.com/macros/s/AKfycbxxxxxxxxxxxxxxxx/exec
+const API_URL = "https://script.google.com/macros/s/AKfycbYOURID/exec"; // <-- replace with your Web app URL
+
+const form = document.getElementById("bookingForm");
+const statusEl = document.getElementById("formStatus");
+
+if (form) {
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    statusEl.textContent = "Sending…";
+
+    const fd = new FormData(form);
+
+    // Build payload expected by the backend
+    const payload = {
+      service: fd.get("service") || "",
+      addon: fd.getAll("addon"),              // array of selected add-ons
+      location: fd.get("location") || "",
+      address: (fd.get("address") || "").trim(),
+      date: fd.get("date") || "",
+      time: fd.get("time") || "",
+      flex: fd.get("flex") === "Yes",         // checkbox -> boolean
+      name: (fd.get("name") || "").trim(),
+      phone: (fd.get("phone") || "").trim(),
+      email: (fd.get("email") || "").trim(),  // optional
+      notes: (fd.get("notes") || "").trim(),
+      policy: !!fd.get("policy"),             // must be checked
+      company: (fd.get("company") || "").trim() // honeypot
+    };
+
+    // quick front-end check mirroring required fields
+    if (!payload.service || !payload.location || !payload.address ||
+        !payload.date || !payload.time || !payload.name || !payload.phone || !payload.policy) {
+      statusEl.textContent = "Please fill all required fields.";
+      return;
+    }
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok) {
+        statusEl.textContent = "Thanks! We got your request. You’ll get a confirmation soon.";
+        form.reset();
+      } else {
+        statusEl.textContent = data.error || "Something went wrong. Please try again.";
+      }
+    } catch (err) {
+      statusEl.textContent = "Network error. Please try again.";
+    }
+  });
+}
+
+
   </script>
 </body>
 </html>
