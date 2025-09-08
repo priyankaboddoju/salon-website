@@ -404,8 +404,8 @@
           </label>
 
           <label class="form__field">
-            <span>Email (optional)</span>
-            <input type="email" name="email" placeholder="you@example.com">
+            <span>Email </span>
+            <input type="email" name="email" placeholder="you@example.com" required>
           </label>
         </div>
 
@@ -430,11 +430,6 @@
     <input type="text" name="company" tabindex="-1" autocomplete="off">
   </label>
 
-  <!-- keep your existing actions + tiny note exactly as they are -->
-  <div class="form__actions">
-    <button type="submit" class="btn btn-primary">Send Request</button>
-    <a href="#" class="btn btn-outline">Cancel</a>
-  </div>
 
   <p class="tiny">You’ll receive a text to confirm your appointment time.</p>
 
@@ -472,7 +467,7 @@
 
 // === SET THIS TO YOUR GOOGLE APPS SCRIPT WEB APP URL ===
 // Example format: https://script.google.com/macros/s/AKfycbxxxxxxxxxxxxxxxx/exec
-const API_URL = "https://script.google.com/macros/s/AKfycbYOURID/exec"; // <-- replace with your Web app URL
+const API_URL = "https://script.google.com/macros/s/AKfycbxkaill2P1axbVvE2wdKySAgNLSQ6be0f4Uo14apzsh2wLnn0aJb_VlD-6uVNylyU2f/exec"; // <-- replace with your Web app URL
 
 const form = document.getElementById("bookingForm");
 const statusEl = document.getElementById("formStatus");
@@ -511,14 +506,27 @@ if (form) {
     try {
       const res = await fetch(API_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload),
       });
-      const data = await res.json().catch(() => ({}));
+
+      let data = {};
+
+      try {
+        data = await res.json();
+      }
+      catch(e) {
+        console.error("Response parse failed:", e)
+      }
+     
 
       if (res.ok) {
         statusEl.textContent = "Thanks! We got your request. You’ll get a confirmation soon.";
         form.reset();
+
+        setTimeout(() => {
+          window.location.hash = "";
+        }, 1000);
       } else {
         statusEl.textContent = data.error || "Something went wrong. Please try again.";
       }
